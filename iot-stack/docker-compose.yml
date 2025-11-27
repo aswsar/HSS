@@ -1,0 +1,95 @@
+# iot-stack/docker-compose.yml
+version: '3.8'
+
+services:
+  # MQTT Broker
+  broker:
+    image: eclipse-mosquitto:2
+    container_name: mqtt-broker
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./stack/mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./stack/mosquitto/data:/mosquitto/data
+      - ./stack/mosquitto/log:/mosquitto/log
+    networks:
+      - iotnet
+    restart: unless-stopped
+
+  # InfluxDB
+  influxdb:
+    image: influxdb:2
+    container_name: influxdb
+    ports:
+      - "8086:8086"
+    volumes:
+      - ./stack/influxdb/data:/var/lib/influxdb2
+      - ./stack/influxdb/config:/etc/influxdb2
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=admin123
+      - DOCKER_INFLUXDB_INIT_ORG=myorg
+      - DOCKER_INFLUXDB_INIT_BUCKET=mybucket
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=my-super-secret-token-123
+    networks:
+      - iotnet
+    restart: unless-stopped
+
+  # Node-RED
+  nodered:
+    image: nodered/node-red:latest
+    container_name: node-red
+    ports:
+      - "1880:1880"
+    volumes:
+      - ./stack/nodered/data:/data
+    environment:
+      - NODE_RED_ENABLE_SAFE_MODE=false
+    networks:
+      - iotnet
+    restart: unless-stopped
+    depends_on:
+      - broker
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./stack/grafana/data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+    networks:
+      - iotnet
+    restart: unless-stopped
+    depends_on:
+      - influxdb
+
+  # MQTT Simulator
+  simulator:
+    image: python:3.10-slim
+    container_name: mqtt-simulator
+    volumes:
+      - ./simulator:/app
+    working_dir: /app
+    command: >
+      sh -c "sleep 20 && pip install paho-mqtt && python simulator.py"
+    environment:
+      - MQTT_HOST=broker
+      - MQTT_PORT=1883
+    networks:
+      - iotnet
+    restart: on-failure
+    depends_on:
+      - broker
+
+networks:
+  iotnet:
+    driver: bridge
+    # Używamy wewnętrznej sieci tworzonej przez Docker Compose
+    # bez external: true
