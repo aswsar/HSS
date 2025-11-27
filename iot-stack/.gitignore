@@ -7,17 +7,23 @@
 # Mosquitto (MQTT Broker)
 stack/mosquitto/data/**/*      # Bazy danych MQTT
 stack/mosquitto/log/**/*       # Logi Mosquitto
+stack/mosquitto/data/*
+stack/mosquitto/log/*
 
 # Node-RED  
 stack/nodered/data/**/*        # Flows, credenciale, ustawienia
+stack/nodered/data/*
 !stack/nodered/data/package.json # Ale package.json można commitować
 
 # InfluxDB (Time Series Database)
 stack/influxdb/data/**/*       # Baza danych czasowych
 stack/influxdb/config/**/*     # Konfiguracja InfluxDB
+stack/influxdb/data/*
+stack/influxdb/config/*
 
 # Grafana (Dashboard)
 stack/grafana/data/**/*        # Dashboards, użytkownicy, konfiguracja
+stack/grafana/data
 
 # ========================
 # SYSTEM OPERACYJNY
